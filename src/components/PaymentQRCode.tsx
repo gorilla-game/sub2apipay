@@ -32,6 +32,23 @@ function isVisibleOrderOutcome(data: PublicOrderStatusSnapshot): boolean {
   return data.paymentSuccess || TERMINAL_STATUSES.has(data.status);
 }
 
+function replaceTopOrSelfLocation(url: string, preferTop: boolean): void {
+  if (typeof window === 'undefined') return;
+
+  if (preferTop) {
+    try {
+      if (window.top && window.top !== window.self) {
+        window.top.location.href = url;
+        return;
+      }
+    } catch {
+      // Fall back to the current frame when the host blocks top navigation.
+    }
+  }
+
+  window.location.replace(url);
+}
+
 export default function PaymentQRCode({
   orderId,
   token,
@@ -124,11 +141,7 @@ export default function PaymentQRCode({
   useEffect(() => {
     if (!shouldAutoRedirect || redirected) return;
     setRedirected(true);
-    if (isEmbedded) {
-      window.open(payUrl!, '_blank');
-    } else {
-      window.location.replace(payUrl!);
-    }
+    replaceTopOrSelfLocation(payUrl!, isEmbedded);
   }, [shouldAutoRedirect, redirected, payUrl, isEmbedded]);
 
   const qrPayload = useMemo(() => {
@@ -532,8 +545,7 @@ export default function PaymentQRCode({
               </div>
               <a
                 href={payUrl!}
-                target={isEmbedded ? '_blank' : '_self'}
-                rel="noopener noreferrer"
+                target={isEmbedded ? '_top' : '_self'}
                 className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 font-medium text-white shadow-md ${meta.buttonClass}`}
               >
                 {iconSrc && <img src={iconSrc} alt={channelLabel} className="h-5 w-5 brightness-0 invert" />}
