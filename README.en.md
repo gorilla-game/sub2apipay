@@ -110,9 +110,11 @@ See [`.env.example`](./.env.example) for the full template.
 **Step 1**: Declare which payment providers to load via `PAYMENT_PROVIDERS` (comma-separated):
 
 ```env
-# Available: easypay, alipay, wxpay, stripe
+# Available: easypay, easypay_v2, alipay, wxpay, stripe
 # Example: EasyPay only
 PAYMENT_PROVIDERS=easypay
+# Example: EasyPay V2 only
+PAYMENT_PROVIDERS=easypay_v2
 # Example: Alipay + WeChat Pay + Stripe (official channels)
 PAYMENT_PROVIDERS=alipay,wxpay,stripe
 ```
@@ -132,6 +134,25 @@ Any payment provider compatible with the **EasyPay protocol** can be used.
 | `EASY_PAY_RETURN_URL` | Redirect URL after payment: `${NEXT_PUBLIC_APP_URL}/pay/result`  |
 | `EASY_PAY_CID_ALIPAY` | Alipay channel ID (optional)                                     |
 | `EASY_PAY_CID_WXPAY`  | WeChat Pay channel ID (optional)                                 |
+
+#### EasyPay V2 (Zhunfu-compatible RSA API)
+
+Use this provider when your upstream gateway exposes `/api/pay/*` and `/api/merchant/*` endpoints with RSA-SHA256 signing. `easypay_v2` and the legacy `easypay` provider are mutually exclusive.
+
+| Variable                         | Description                                                      |
+| -------------------------------- | ---------------------------------------------------------------- |
+| `EASY_PAY_V2_PID`                | Merchant ID                                                      |
+| `EASY_PAY_V2_API_BASE`           | API base URL, e.g. `https://vip1.zhunfu.cn`                      |
+| `EASY_PAY_V2_PRIVATE_KEY`        | Merchant private key (content or file path)                      |
+| `EASY_PAY_V2_PUBLIC_KEY`         | Platform public key (content or file path)                       |
+| `EASY_PAY_V2_NOTIFY_URL`         | Async callback URL: `${NEXT_PUBLIC_APP_URL}/api/easy-pay/notify` |
+| `EASY_PAY_V2_RETURN_URL`         | Redirect URL after payment: `${NEXT_PUBLIC_APP_URL}/pay/result`  |
+| `EASY_PAY_V2_ORDER_MODE`         | `create` or `submit`, default `create`                           |
+| `EASY_PAY_V2_CREATE_METHOD`      | `web` or `jump`, default `web`                                   |
+| `EASY_PAY_V2_DEVICE_PC`          | Desktop device value, default `pc`                               |
+| `EASY_PAY_V2_DEVICE_MOBILE`      | Mobile device value, default `mobile`                            |
+| `EASY_PAY_V2_CHANNEL_ID_ALIPAY`  | Optional upstream Alipay channel ID                              |
+| `EASY_PAY_V2_CHANNEL_ID_WXPAY`   | Optional upstream WeChat Pay channel ID                          |
 
 #### Alipay (Official)
 
@@ -323,6 +344,7 @@ The admin panel is authenticated via the `token` URL parameter (set to the `ADMI
 | Orders        | `https://pay.example.com/admin/orders`        | Filter by status, paginate, view details, retry/cancel/refund |
 | Dashboard     | `https://pay.example.com/admin/dashboard`     | Revenue stats, order trends, payment method breakdown         |
 | Channels      | `https://pay.example.com/admin/channels`      | Configure API channels & rates, sync from Sub2API             |
+| EasyPay V2    | `https://pay.example.com/admin/easypay-v2`    | Inspect upstream merchant info, order list, and refund query  |
 | Subscriptions | `https://pay.example.com/admin/subscriptions` | Manage subscription plans & user subscriptions                |
 
 > **Tip**: When accessing directly (not via Sub2API), you need to manually append `?token=YOUR_ADMIN_TOKEN` to the URL. All admin pages share the same token — once you enter any page, you can navigate between modules via the sidebar.

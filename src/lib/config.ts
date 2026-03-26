@@ -33,6 +33,24 @@ const envSchema = z.object({
   EASY_PAY_CID: optionalTrimmedString,
   EASY_PAY_CID_ALIPAY: optionalTrimmedString,
   EASY_PAY_CID_WXPAY: optionalTrimmedString,
+  EASY_PAY_V2_PID: optionalTrimmedString,
+  EASY_PAY_V2_API_BASE: optionalTrimmedString,
+  EASY_PAY_V2_PRIVATE_KEY: optionalTrimmedString,
+  EASY_PAY_V2_PUBLIC_KEY: optionalTrimmedString,
+  EASY_PAY_V2_NOTIFY_URL: optionalTrimmedString,
+  EASY_PAY_V2_RETURN_URL: optionalTrimmedString,
+  EASY_PAY_V2_ORDER_MODE: z.preprocess((value) => {
+    if (typeof value !== 'string') return value;
+    return value.trim().toLowerCase();
+  }, z.enum(['create', 'submit']).default('create')),
+  EASY_PAY_V2_CREATE_METHOD: z.preprocess((value) => {
+    if (typeof value !== 'string') return value;
+    return value.trim().toLowerCase();
+  }, z.enum(['web', 'jump']).default('web')),
+  EASY_PAY_V2_DEVICE_PC: z.string().default('pc'),
+  EASY_PAY_V2_DEVICE_MOBILE: z.string().default('mobile'),
+  EASY_PAY_V2_CHANNEL_ID_ALIPAY: optionalTrimmedString,
+  EASY_PAY_V2_CHANNEL_ID_WXPAY: optionalTrimmedString,
 
   // ── 支付宝直连（PAYMENT_PROVIDERS 含 alipay 时必填） ──
   // 支持直接传密钥内容，也支持传文件路径（自动读取）
@@ -140,6 +158,8 @@ export function getEnv(): Env {
   // 微信支付密钥：支持直接传内容或传文件路径
   env.WXPAY_PRIVATE_KEY = resolveKeyValue(env.WXPAY_PRIVATE_KEY);
   env.WXPAY_PUBLIC_KEY = resolveKeyValue(env.WXPAY_PUBLIC_KEY);
+  env.EASY_PAY_V2_PRIVATE_KEY = resolveKeyValue(env.EASY_PAY_V2_PRIVATE_KEY);
+  env.EASY_PAY_V2_PUBLIC_KEY = resolveKeyValue(env.EASY_PAY_V2_PUBLIC_KEY);
 
   cachedEnv = env;
   return cachedEnv;

@@ -110,9 +110,11 @@ docker compose up -d --build
 **第一步**：通过 `PAYMENT_PROVIDERS` 声明启用哪些支付服务商（逗号分隔）：
 
 ```env
-# 可选值: easypay, alipay, wxpay, stripe
+# 可选值: easypay, easypay_v2, alipay, wxpay, stripe
 # 示例：仅使用 EasyPay 易支付聚合
 PAYMENT_PROVIDERS=easypay
+# 示例：仅使用 EasyPay V2
+PAYMENT_PROVIDERS=easypay_v2
 # 示例：同时启用支付宝官方 + 微信官方 + Stripe
 PAYMENT_PROVIDERS=alipay,wxpay,stripe
 ```
@@ -132,6 +134,25 @@ PAYMENT_PROVIDERS=alipay,wxpay,stripe
 | `EASY_PAY_RETURN_URL` | 支付完成跳转地址，填 `${NEXT_PUBLIC_APP_URL}/pay/result`      |
 | `EASY_PAY_CID_ALIPAY` | 支付宝通道 ID（可选）                                         |
 | `EASY_PAY_CID_WXPAY`  | 微信支付通道 ID（可选）                                       |
+
+#### EasyPay V2（准付 RSA 接口）
+
+当上游网关提供 `/api/pay/*` 和 `/api/merchant/*` 接口，并要求使用 `RSA-SHA256` 进行请求签名与响应验签时，可启用 `easypay_v2`。`easypay_v2` 与旧版 `easypay` 不能同时启用。
+
+| 变量                           | 说明                                                          |
+| ------------------------------ | ------------------------------------------------------------- |
+| `EASY_PAY_V2_PID`              | 商户 ID                                                       |
+| `EASY_PAY_V2_API_BASE`         | API 地址，例如 `https://vip1.zhunfu.cn`                       |
+| `EASY_PAY_V2_PRIVATE_KEY`      | 商户私钥（内容或文件路径）                                    |
+| `EASY_PAY_V2_PUBLIC_KEY`       | 平台公钥（内容或文件路径）                                    |
+| `EASY_PAY_V2_NOTIFY_URL`       | 异步回调地址，填 `${NEXT_PUBLIC_APP_URL}/api/easy-pay/notify` |
+| `EASY_PAY_V2_RETURN_URL`       | 支付完成跳转地址，填 `${NEXT_PUBLIC_APP_URL}/pay/result`      |
+| `EASY_PAY_V2_ORDER_MODE`       | `create` 或 `submit`，默认 `create`                           |
+| `EASY_PAY_V2_CREATE_METHOD`    | `web` 或 `jump`，默认 `web`                                   |
+| `EASY_PAY_V2_DEVICE_PC`        | PC 端 device 值，默认 `pc`                                    |
+| `EASY_PAY_V2_DEVICE_MOBILE`    | 移动端 device 值，默认 `mobile`                               |
+| `EASY_PAY_V2_CHANNEL_ID_ALIPAY`| 支付宝上游通道 ID（可选）                                     |
+| `EASY_PAY_V2_CHANNEL_ID_WXPAY` | 微信支付上游通道 ID（可选）                                   |
 
 #### 支付宝官方
 
@@ -323,6 +344,7 @@ Sub2API **v0.1.88** 及以上版本会自动拼接以下参数，无需手动添
 | 订单管理 | `https://pay.example.com/admin/orders`        | 按状态筛选、分页浏览、订单详情、重试/取消/退款 |
 | 数据概览 | `https://pay.example.com/admin/dashboard`     | 收入统计、订单趋势、支付方式分布               |
 | 渠道管理 | `https://pay.example.com/admin/channels`      | 配置 API 渠道与倍率，支持从 Sub2API 同步       |
+| 易支付V2 | `https://pay.example.com/admin/easypay-v2`    | 查看上游商户信息、订单列表与退款查询           |
 | 订阅管理 | `https://pay.example.com/admin/subscriptions` | 管理订阅套餐与用户订阅                         |
 
 > **提示**：若独立访问（不通过 Sub2API 跳转），需手动在 URL 后添加 `?token=YOUR_ADMIN_TOKEN`。管理后台所有页面间共享同一个 token，进入任一页面后可通过侧边导航切换。

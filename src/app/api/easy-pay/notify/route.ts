@@ -7,7 +7,10 @@ import { extractHeaders } from '@/lib/utils/api';
 export async function GET(request: NextRequest) {
   try {
     // EasyPay 注册为 'alipay' 和 'wxpay' 类型，任一均可获取同一 provider 实例
-    const provider = paymentRegistry.getProvider('alipay' as PaymentType);
+    const provider =
+      paymentRegistry.hasProvider('alipay' as PaymentType)
+        ? paymentRegistry.getProvider('alipay' as PaymentType)
+        : paymentRegistry.getProvider('wxpay' as PaymentType);
     const rawBody = request.nextUrl.searchParams.toString();
     const headers = extractHeaders(request);
 

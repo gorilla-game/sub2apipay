@@ -1,6 +1,6 @@
 import { paymentRegistry } from './registry';
-import type { PaymentType } from './types';
 import { EasyPayProvider } from '@/lib/easy-pay/provider';
+import { EasyPayV2Provider } from '@/lib/easy-pay-v2/provider';
 import { StripeProvider } from '@/lib/stripe/provider';
 import { AlipayProvider } from '@/lib/alipay/provider';
 import { WxpayProvider } from '@/lib/wxpay/provider';
@@ -26,11 +26,31 @@ export function initPaymentProviders(): void {
   const env = getEnv();
   const providers = env.PAYMENT_PROVIDERS;
 
+  if (providers.includes('easypay') && providers.includes('easypay_v2')) {
+    throw new Error('PAYMENT_PROVIDERS cannot include both easypay and easypay_v2 at the same time');
+  }
+
   if (providers.includes('easypay')) {
     if (!env.EASY_PAY_PID || !env.EASY_PAY_PKEY) {
-      throw new Error('PAYMENT_PROVIDERS 含 easypay，但缺少 EASY_PAY_PID 或 EASY_PAY_PKEY');
+      throw new Error('PAYMENT_PROVIDERS contains easypay but EASY_PAY_PID or EASY_PAY_PKEY is missing');
     }
     paymentRegistry.register(new EasyPayProvider());
+  }
+
+  if (providers.includes('easypay_v2')) {
+    if (
+      !env.EASY_PAY_V2_PID ||
+      !env.EASY_PAY_V2_API_BASE ||
+      !env.EASY_PAY_V2_PRIVATE_KEY ||
+      !env.EASY_PAY_V2_PUBLIC_KEY ||
+      !env.EASY_PAY_V2_NOTIFY_URL ||
+      !env.EASY_PAY_V2_RETURN_URL
+    ) {
+      throw new Error(
+        'PAYMENT_PROVIDERS includes easypay_v2 but required env vars are missing: EASY_PAY_V2_PID, EASY_PAY_V2_API_BASE, EASY_PAY_V2_PRIVATE_KEY, EASY_PAY_V2_PUBLIC_KEY, EASY_PAY_V2_NOTIFY_URL, EASY_PAY_V2_RETURN_URL',
+      );
+    }
+    paymentRegistry.register(new EasyPayV2Provider());
   }
 
   if (providers.includes('alipay')) {
@@ -39,7 +59,7 @@ export function initPaymentProviders(): void {
         'PAYMENT_PROVIDERS includes alipay but required env vars are missing: ALIPAY_APP_ID, ALIPAY_PRIVATE_KEY, ALIPAY_NOTIFY_URL',
       );
     }
-    paymentRegistry.register(new AlipayProvider()); // 注册 alipay_direct
+    paymentRegistry.register(new AlipayProvider());
   }
 
   if (providers.includes('wxpay')) {
@@ -62,7 +82,7 @@ export function initPaymentProviders(): void {
 
   if (providers.includes('stripe')) {
     if (!env.STRIPE_SECRET_KEY) {
-      throw new Error('PAYMENT_PROVIDERS 含 stripe，但缺少 STRIPE_SECRET_KEY');
+      throw new Error('PAYMENT_PROVIDERS contains stripe but STRIPE_SECRET_KEY is missing');
     }
     paymentRegistry.register(new StripeProvider());
   }
@@ -70,5 +90,4 @@ export function initPaymentProviders(): void {
   initialized = true;
 }
 
-// 注入 lazy init：Registry 方法会自动调用 initPaymentProviders()
 paymentRegistry.setInitializer(initPaymentProviders);
