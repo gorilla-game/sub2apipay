@@ -6,3 +6,5 @@ third-party
 .env.local
 *.md
 .claude
+.ai
+AGENTS.md
