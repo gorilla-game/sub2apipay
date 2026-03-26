@@ -30,6 +30,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       paidAt: true,
       completedAt: true,
       failedReason: true,
+      srcUrl: true,
     },
   });
 
@@ -47,5 +48,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     rechargeSuccess: derived.rechargeSuccess,
     rechargeStatus: derived.rechargeStatus,
     failedReason: order.failedReason ?? null,
+    srcUrl: order.srcUrl ?? null,
   });
 }

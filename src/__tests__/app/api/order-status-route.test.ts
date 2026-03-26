@@ -43,6 +43,8 @@ describe('GET /api/orders/[id]', () => {
       expiresAt: new Date('2026-03-10T00:00:00.000Z'),
       paidAt: null,
       completedAt: null,
+      failedReason: null,
+      srcUrl: 'https://sub2api.example.com/billing?tab=topup',
     });
   });
 
@@ -59,6 +61,7 @@ describe('GET /api/orders/[id]', () => {
     expect(response.status).toBe(200);
     expect(data.id).toBe('order-001');
     expect(data.paymentSuccess).toBe(false);
+    expect(data.srcUrl).toBe('https://sub2api.example.com/billing?tab=topup');
   });
 
   it('allows admin-authenticated access as fallback', async () => {

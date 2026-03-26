@@ -1,4 +1,5 @@
 import { ORDER_STATUS, REFUND_STATUSES } from '@/lib/constants';
+import { applyLocaleToSearchParams, type Locale } from '@/lib/locale';
 
 export type RechargeStatus = 'not_paid' | 'paid_pending' | 'recharging' | 'success' | 'failed' | 'closed';
 
@@ -19,6 +20,7 @@ export interface PublicOrderStatusSnapshot extends DerivedOrderState {
   status: string;
   expiresAt: Date | string;
   failedReason?: string | null;
+  srcUrl?: string | null;
 }
 
 export interface OrderDisplayState {
@@ -38,6 +40,38 @@ const CLOSED_STATUSES = new Set<string>([
 
 function hasDate(value: Date | string | null | undefined): boolean {
   return Boolean(value);
+}
+
+function normalizeHttpUrl(value?: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function resolveOrderResultBackUrl(options: {
+  order: Pick<PublicOrderStatusSnapshot, 'srcUrl'> | null;
+  theme: 'dark' | 'light';
+  locale: Locale;
+}): string {
+  const srcUrl = normalizeHttpUrl(options.order?.srcUrl);
+  if (srcUrl) {
+    return srcUrl;
+  }
+
+  const params = new URLSearchParams();
+  params.set('theme', options.theme);
+  applyLocaleToSearchParams(params, options.locale);
+  return `/pay?${params.toString()}`;
 }
 
 export function isRefundStatus(status: string): boolean {

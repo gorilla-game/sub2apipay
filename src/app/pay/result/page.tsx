@@ -2,8 +2,8 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, Suspense } from 'react';
-import { applyLocaleToSearchParams, pickLocaleText, resolveLocale, type Locale } from '@/lib/locale';
-import type { PublicOrderStatusSnapshot } from '@/lib/order/status';
+import { pickLocaleText, resolveLocale, type Locale } from '@/lib/locale';
+import { resolveOrderResultBackUrl, type PublicOrderStatusSnapshot } from '@/lib/order/status';
 import { buildOrderStatusUrl } from '@/lib/order/status-url';
 
 type WindowWithAlipayBridge = Window & {
@@ -251,15 +251,28 @@ function ResultContent() {
       return;
     }
 
+    const fallbackTarget = resolveOrderResultBackUrl({
+      order: null,
+      theme,
+      locale,
+    });
+    const backTarget = resolveOrderResultBackUrl({
+      order: orderState,
+      theme,
+      locale,
+    });
+
+    if (backTarget !== fallbackTarget) {
+      window.location.replace(backTarget);
+      return;
+    }
+
     if (window.history.length > 1) {
       window.history.back();
       return;
     }
 
-    const params = new URLSearchParams();
-    params.set('theme', theme);
-    applyLocaleToSearchParams(params, locale);
-    window.location.replace(`/pay?${params.toString()}`);
+    window.location.replace(fallbackTarget);
   };
 
   useEffect(() => {

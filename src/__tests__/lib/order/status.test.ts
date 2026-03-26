@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ORDER_STATUS } from '@/lib/constants';
-import { deriveOrderState, getOrderDisplayState } from '@/lib/order/status';
+import { deriveOrderState, getOrderDisplayState, resolveOrderResultBackUrl } from '@/lib/order/status';
 
 describe('order status helpers', () => {
   it('derives paid_pending after successful payment but before recharge completion', () => {
@@ -62,5 +62,24 @@ describe('order status helpers', () => {
     });
 
     expect(display.label).toBe('等待支付');
+  });
+  it('prefers stored source url when resolving the result page back target', () => {
+    const target = resolveOrderResultBackUrl({
+      order: { srcUrl: 'https://sub2api.example.com/billing?tab=topup' },
+      theme: 'light',
+      locale: 'zh',
+    });
+
+    expect(target).toBe('https://sub2api.example.com/billing?tab=topup');
+  });
+
+  it('falls back to the localized pay page when source url is missing', () => {
+    const target = resolveOrderResultBackUrl({
+      order: null,
+      theme: 'dark',
+      locale: 'en',
+    });
+
+    expect(target).toBe('/pay?theme=dark&lang=en');
   });
 });
