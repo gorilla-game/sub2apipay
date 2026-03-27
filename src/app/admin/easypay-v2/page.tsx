@@ -51,6 +51,7 @@ function getTexts(locale: Locale) {
         todayOrders: 'Today Orders',
         yesterdayOrders: 'Yesterday Orders',
         todayIncome: 'Today Income',
+        yesterdayIncome: 'Yesterday Income',
         offset: 'Offset',
         limit: 'Limit',
         status: 'Status',
@@ -79,6 +80,7 @@ function getTexts(locale: Locale) {
         todayOrders: '今日订单',
         yesterdayOrders: '昨日订单',
         todayIncome: '今日收入',
+        yesterdayIncome: '昨日收入',
         offset: '偏移',
         limit: '每页',
         status: '状态',
@@ -135,6 +137,16 @@ function EasyPayV2Content() {
     if (!response.ok) throw new Error(data.error || t.loadFailed);
     setOrders(data.data || []);
   }, [headers, limit, offset, status, t.loadFailed]);
+
+  const handleOrderSearch = useCallback(async () => {
+    setError('');
+    setOrders([]);
+    try {
+      await loadOrders();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.loadFailed);
+    }
+  }, [loadOrders, t.loadFailed]);
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -226,6 +238,7 @@ function EasyPayV2Content() {
               <div><div className="text-xs opacity-70">{t.todayOrders}</div><div className="mt-1 text-sm font-medium">{merchant?.order_num_today ?? '-'}</div></div>
               <div><div className="text-xs opacity-70">{t.yesterdayOrders}</div><div className="mt-1 text-sm font-medium">{merchant?.order_num_lastday ?? '-'}</div></div>
               <div><div className="text-xs opacity-70">{t.todayIncome}</div><div className="mt-1 text-sm font-medium">{merchant?.order_money_today || '-'}</div></div>
+              <div><div className="text-xs opacity-70">{t.yesterdayIncome}</div><div className="mt-1 text-sm font-medium">{merchant?.order_money_lastday || '-'}</div></div>
             </div>
           </section>
 
@@ -243,7 +256,7 @@ function EasyPayV2Content() {
                 <div className="mb-1 text-xs opacity-70">{t.status}</div>
                 <input className={inputClass} value={status} onChange={(e) => setStatus(e.target.value)} />
               </div>
-              <button type="button" onClick={loadOrders} className={buttonClass}>
+              <button type="button" onClick={handleOrderSearch} className={buttonClass}>
                 {t.search}
               </button>
             </div>

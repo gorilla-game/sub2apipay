@@ -56,6 +56,22 @@ describe('admin easy-pay-v2 routes', () => {
     expect(data.data[0].out_trade_no).toBe('order-001');
   });
 
+  it('rejects non-integer offset values', async () => {
+    const response = await getOrders(
+      new NextRequest('https://pay.example.com/api/admin/easypay-v2/orders?offset=abc&limit=20'),
+    );
+
+    expect(response.status).toBe(400);
+  });
+
+  it('rejects unsupported status filters', async () => {
+    const response = await getOrders(
+      new NextRequest('https://pay.example.com/api/admin/easypay-v2/orders?offset=0&limit=20&status=2'),
+    );
+
+    expect(response.status).toBe(400);
+  });
+
   it('validates refund query parameters', async () => {
     const response = await getRefundQuery(new NextRequest('https://pay.example.com/api/admin/easypay-v2/refund-query'));
     expect(response.status).toBe(400);

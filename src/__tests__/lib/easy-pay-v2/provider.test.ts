@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import crypto from 'crypto';
 
 const mockCreatePayment = vi.fn();
@@ -28,12 +28,20 @@ vi.mock('@/lib/config', () => ({
 import { EasyPayV2Provider } from '@/lib/easy-pay-v2/provider';
 import { buildSignContent, signWithPrivateKey } from '@/lib/easy-pay-v2/sign';
 
+function currentTimestamp(): string {
+  return String(Math.floor(Date.now() / 1000));
+}
+
 describe('EasyPayV2Provider', () => {
   let provider: EasyPayV2Provider;
 
   beforeEach(() => {
     vi.clearAllMocks();
     provider = new EasyPayV2Provider();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('maps qrcode pay_type to qrCode', async () => {
@@ -122,7 +130,7 @@ describe('EasyPayV2Provider', () => {
       out_trade_no: 'order-005',
       money: '10.00',
       trade_status: 'TRADE_SUCCESS',
-      timestamp: '1721206072',
+      timestamp: currentTimestamp(),
     };
     const sign = signWithPrivateKey(buildSignContent(params), privateKeyPem);
     const notification = await provider.verifyNotification(
@@ -131,5 +139,35 @@ describe('EasyPayV2Provider', () => {
     );
 
     expect(notification?.tradeNo).toBe('20260326000005');
+  });
+
+  it.each([3, 4, 99])('maps query status %s to pending', async (status) => {
+    mockQueryOrder.mockResolvedValue({
+      trade_no: '20260326000006',
+      status,
+      money: '10.00',
+    });
+
+    const result = await provider.queryOrder('20260326000006');
+    expect(result.status).toBe('pending');
+  });
+
+  it('rejects notifications with expired timestamps', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-03-27T12:00:00Z'));
+
+    const params = {
+      pid: '1001',
+      trade_no: '20260326000007',
+      out_trade_no: 'order-007',
+      money: '10.00',
+      trade_status: 'TRADE_SUCCESS',
+      timestamp: String(Math.floor(Date.now() / 1000) - 301),
+    };
+    const sign = signWithPrivateKey(buildSignContent(params), privateKeyPem);
+
+    await expect(
+      provider.verifyNotification(new URLSearchParams({ ...params, sign, sign_type: 'RSA' }).toString(), {}),
+    ).rejects.toThrow('timestamp expired');
   });
 });

@@ -1,5 +1,5 @@
 import { getEnv } from '@/lib/config';
-import { buildSignContent, signWithPrivateKey, verifyWithPublicKey } from './sign';
+import { assertTimestampValid, buildSignContent, signWithPrivateKey, verifyWithPublicKey } from './sign';
 import type {
   EasyPayV2CloseResponse,
   EasyPayV2CreatePaymentOptions,
@@ -88,6 +88,7 @@ function verifySignedResponse<T extends EasyPayV2SignedPayload>(data: T, env: Ea
   if (!verifyWithPublicKey(buildSignContent(data as Record<string, unknown>), data.sign, env.EASY_PAY_V2_PUBLIC_KEY)) {
     throw new Error('EasyPay V2 response signature verification failed');
   }
+  assertTimestampValid(data.timestamp, 'EasyPay V2 response');
   return data;
 }
 

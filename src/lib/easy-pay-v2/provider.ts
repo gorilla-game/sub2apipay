@@ -10,7 +10,7 @@ import type {
   RefundResponse,
 } from '@/lib/payment/types';
 import { getBasePaymentType } from '@/lib/payment/types';
-import { buildSignContent, verifyWithPublicKey } from './sign';
+import { assertTimestampValid, buildSignContent, verifyWithPublicKey } from './sign';
 import { closePayment, createPayment, queryOrder, refundPayment } from './client';
 
 function mapPayTypeToResponse(tradeNo: string, payType: string, payInfo: string): CreatePaymentResponse {
@@ -31,8 +31,6 @@ function mapQueryStatus(status: number): QueryOrderResponse['status'] {
       return 'paid';
     case 2:
       return 'refunded';
-    case 3:
-      return 'failed';
     default:
       return 'pending';
   }
@@ -96,6 +94,7 @@ export class EasyPayV2Provider implements PaymentProvider {
     if (params.pid && env.EASY_PAY_V2_PID && params.pid !== env.EASY_PAY_V2_PID) {
       throw new Error(`EasyPay V2 notification pid mismatch: expected ${env.EASY_PAY_V2_PID}, got ${params.pid}`);
     }
+    assertTimestampValid(params.timestamp, 'EasyPay V2 notification');
 
     const amount = Number.parseFloat(params.money || '0');
     if (!Number.isFinite(amount) || amount <= 0) {

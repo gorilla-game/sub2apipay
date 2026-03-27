@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import crypto from 'crypto';
 
 const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', {
@@ -48,10 +48,18 @@ function signResponse(payload: Record<string, unknown>) {
   return { ...payload, sign, sign_type: 'RSA' };
 }
 
+function currentTimestamp(): string {
+  return String(Math.floor(Date.now() / 1000));
+}
+
 describe('EasyPay V2 client', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetEnv.mockReturnValue(buildEnv());
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('creates payment through /api/pay/create and verifies response signature', async () => {
@@ -64,7 +72,7 @@ describe('EasyPay V2 client', () => {
             trade_no: '20260326000001',
             pay_type: 'qrcode',
             pay_info: 'weixin://wxpay/bizpayurl?pr=abc123',
-            timestamp: '1721206072',
+            timestamp: currentTimestamp(),
           }),
         ),
         { headers: { 'content-type': 'application/json' } },
@@ -145,7 +153,7 @@ describe('EasyPay V2 client', () => {
             endtime: '2026-03-26 18:01:00',
             name: 'VIP',
             money: '30.00',
-            timestamp: '1721206072',
+            timestamp: currentTimestamp(),
           }),
         ),
         { headers: { 'content-type': 'application/json' } },
@@ -170,7 +178,7 @@ describe('EasyPay V2 client', () => {
           trade_no: '20260326000001',
           pay_type: 'jump',
           pay_info: 'https://pay.example.com/jump',
-          timestamp: '1721206072',
+          timestamp: currentTimestamp(),
           sign: 'invalid-signature',
           sign_type: 'RSA',
         }),
@@ -207,7 +215,7 @@ describe('EasyPay V2 client', () => {
               money: '50.00',
               order_num_today: 3,
               order_money_today: '12.00',
-              timestamp: '1721206072',
+              timestamp: currentTimestamp(),
             }),
           ),
           { headers: { 'content-type': 'application/json' } },
@@ -227,7 +235,7 @@ describe('EasyPay V2 client', () => {
               reducemoney: '10.00',
               status: 1,
               addtime: '2026-03-26 18:00:00',
-              timestamp: '1721206072',
+              timestamp: currentTimestamp(),
             }),
           ),
           { headers: { 'content-type': 'application/json' } },
@@ -248,7 +256,7 @@ describe('EasyPay V2 client', () => {
                   money: '10.00',
                 },
               ],
-              timestamp: '1721206072',
+              timestamp: currentTimestamp(),
             }),
           ),
           { headers: { 'content-type': 'application/json' } },
@@ -262,5 +270,67 @@ describe('EasyPay V2 client', () => {
     expect(merchant.pid).toBe('1001');
     expect(refund.out_refund_no).toBe('refund-order-001');
     expect(orders.data).toHaveLength(1);
+  });
+
+  it('rejects responses without timestamp', async () => {
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify(
+          signResponse({
+            code: 0,
+            msg: 'success',
+            trade_no: '20260326000008',
+            pay_type: 'jump',
+            pay_info: 'https://pay.example.com/jump',
+          }),
+        ),
+        { headers: { 'content-type': 'application/json' } },
+      ),
+    ) as typeof fetch;
+
+    await expect(
+      createPayment({
+        outTradeNo: 'order-008',
+        amount: '10.00',
+        paymentType: 'alipay',
+        productName: 'Product',
+        notifyUrl: 'https://pay.example.com/api/easy-pay/notify',
+        returnUrl: 'https://pay.example.com/pay/result',
+        clientIp: '127.0.0.1',
+      }),
+    ).rejects.toThrow('response missing timestamp');
+  });
+
+  it('rejects responses with expired timestamps', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-03-27T12:00:00Z'));
+
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify(
+          signResponse({
+            code: 0,
+            msg: 'success',
+            trade_no: '20260326000009',
+            pay_type: 'jump',
+            pay_info: 'https://pay.example.com/jump',
+            timestamp: String(Math.floor(Date.now() / 1000) - 301),
+          }),
+        ),
+        { headers: { 'content-type': 'application/json' } },
+      ),
+    ) as typeof fetch;
+
+    await expect(
+      createPayment({
+        outTradeNo: 'order-009',
+        amount: '10.00',
+        paymentType: 'alipay',
+        productName: 'Product',
+        notifyUrl: 'https://pay.example.com/api/easy-pay/notify',
+        returnUrl: 'https://pay.example.com/pay/result',
+        clientIp: '127.0.0.1',
+      }),
+    ).rejects.toThrow('response timestamp expired');
   });
 });

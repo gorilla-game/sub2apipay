@@ -1,5 +1,7 @@
 import crypto from 'crypto';
 
+const DEFAULT_TIMESTAMP_SKEW_SECONDS = 300;
+
 function compareAscii(a: string, b: string): number {
   if (a === b) return 0;
   return a < b ? -1 : 1;
@@ -50,5 +52,25 @@ export function verifyWithPublicKey(content: string, signature: string, publicKe
     );
   } catch {
     return false;
+  }
+}
+
+export function assertTimestampValid(
+  timestamp: string | undefined,
+  label: string,
+  maxSkewSeconds = DEFAULT_TIMESTAMP_SKEW_SECONDS,
+): void {
+  if (!timestamp) {
+    throw new Error(`${label} missing timestamp`);
+  }
+
+  const ts = Number(timestamp);
+  if (!Number.isInteger(ts) || ts <= 0) {
+    throw new Error(`${label} invalid timestamp`);
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (Math.abs(now - ts) > maxSkewSeconds) {
+    throw new Error(`${label} timestamp expired`);
   }
 }
